@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Siganushka\OrderBundle\Model;
 
-class OrderItemSubjectSnapshot
+final class OrderItemSubjectSnapshot
 {
     public function __construct(
         public readonly ?string $title = null,
