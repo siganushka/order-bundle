@@ -98,7 +98,10 @@ final class SiganushkaOrderExtensionTest extends TestCase
         $doctrineConfigs = $container->getExtensionConfig('doctrine');
         static::assertCount(1, $doctrineConfigs);
 
-        $orm = $doctrineConfigs[0]['orm'] ?? null;
+        $doctrineConfig = $doctrineConfigs[0] ?? null;
+        static::assertIsArray($doctrineConfig);
+
+        $orm = $doctrineConfig['orm'] ?? null;
         static::assertIsArray($orm);
         static::assertSame([
             AbstractOrder::class => MyOrder::class,
@@ -158,12 +161,13 @@ final class SiganushkaOrderExtensionTest extends TestCase
 
         (new SiganushkaOrderExtension())->prepend($container);
 
+        /** @var array<mixed> $frameworkConfigs */
         $frameworkConfigs = $container->getExtensionConfig('framework');
         static::assertCount(2, $frameworkConfigs);
 
         $messenger = null;
         foreach ($frameworkConfigs as $config) {
-            if (isset($config['messenger'])) {
+            if (\is_array($config) && isset($config['messenger'])) {
                 $messenger = $config['messenger'];
             }
         }
