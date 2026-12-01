@@ -16,8 +16,8 @@ class OrderQueryDto
         public readonly ?string $number = null,
         #[QueryFilter(expr: Comparison::CONTAINS)]
         public readonly ?string $note = null,
-        #[QueryFilter]
-        public readonly ?OrderState $state = null,
+        #[QueryFilter(expr: Comparison::IN)]
+        public readonly OrderState|array|null $state = null,
         #[QueryFilter(expr: ['startAt' => Comparison::GTE, 'endAt' => Comparison::LTE])]
         public readonly ?DateRangeDto $createdAt = null,
     ) {
