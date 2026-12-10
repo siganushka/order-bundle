@@ -64,6 +64,7 @@ class OrderItemType extends AbstractType
             && \is_int($stock = $subject->availableStock())
             && $stock < $object->getQuantity()) {
             $context->buildViolation('Out of Stock.')
+                ->setParameter('{{ subject }}', (string) ($object->getSubtitle() ?? $object->getTitle()))
                 ->setParameter('{{ stock }}', (string) $stock)
                 ->setParameter('{{ quantity }}', (string) $object->getQuantity())
                 ->atPath('quantity')
