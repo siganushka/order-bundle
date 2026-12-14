@@ -54,8 +54,8 @@ class OrderType extends AbstractType
         $persisted = $data instanceof AbstractOrder && null !== $data->getId();
 
         $constraints = [
-            new Count(min: 1),
-            new Unique(normalizer: static fn (AbstractOrderItem $item) => $item->getSubject()),
+            new Count(min: 1, minMessage: 'The order items should contain {{ limit }} elements or more.'),
+            new Unique(normalizer: static fn (AbstractOrderItem $item) => $item->getSubject(), message: 'The order items cannot contain duplicates.'),
         ];
 
         if (!$persisted) {
