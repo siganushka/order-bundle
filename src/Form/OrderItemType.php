@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Siganushka\OrderBundle\Form;
 
 use Siganushka\OrderBundle\Entity\AbstractOrderItem;
+use Siganushka\OrderBundle\Model\LimitableGroupingInterface;
 use Siganushka\OrderBundle\Model\LimitableInterface;
 use Siganushka\OrderBundle\Model\StockableInterface;
 use Siganushka\OrderBundle\Repository\OrderItemRepository;
@@ -72,7 +73,7 @@ class OrderItemType extends AbstractType
             ;
         }
 
-        if ($subject instanceof LimitableInterface) {
+        if ($subject instanceof LimitableInterface && !$subject instanceof LimitableGroupingInterface) {
             if (\is_int($min = $subject->getMinQuantity()) && $min > $object->getQuantity()) {
                 $context->buildViolation('This value should be greater than or equal to {{ min }}.')
                     ->setParameter('{{ min }}', (string) $min)

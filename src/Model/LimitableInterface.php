@@ -7,11 +7,9 @@ namespace Siganushka\OrderBundle\Model;
 /**
  * Interface for entities that require purchase quantity validation.
  *
- * Architecture Note:
- * This decouples the Order domain from the Product domain.
- * By utilizing getGroupingKey(), the validator can perform both:
- * - Per-variant limits (by returning a unique variant/item ID as the key)
- * - Aggregated/mixed limits (by returning a shared parent product ID as the key)
+ * Limits are validated per item by default. Implement
+ * {@see LimitableGroupingInterface} to aggregate limits across
+ * multiple subjects sharing the same grouping key.
  */
 interface LimitableInterface
 {

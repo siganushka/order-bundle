@@ -7,6 +7,7 @@ namespace Siganushka\OrderBundle\Tests\Form;
 use PHPUnit\Framework\MockObject\MockObject;
 use Siganushka\OrderBundle\Form\OrderItemType;
 use Siganushka\OrderBundle\Repository\OrderItemRepository;
+use Siganushka\OrderBundle\Tests\Fixtures\LimitableGroupingSubject;
 use Siganushka\OrderBundle\Tests\Fixtures\LimitableSubject;
 use Siganushka\OrderBundle\Tests\Fixtures\MyOrderItem;
 use Siganushka\OrderBundle\Tests\Fixtures\StockableSubject;
@@ -129,6 +130,20 @@ final class OrderItemTypeTest extends TypeTestCase
     public function testValidationSkipsNonLimitables(): void
     {
         static::assertTrue($this->submit(new Subject(id: 1, title: 'foo', price: 100), 100)->isValid());
+    }
+
+    public function testValidationSkipsGroupingLimitables(): void
+    {
+        $subject = new LimitableGroupingSubject(id: 1, title: 'foo', price: 100, groupingKey: 10, minQuantity: 5, maxQuantity: 10);
+
+        static::assertTrue($this->submit($subject, 2)->isValid());
+    }
+
+    public function testValidationWithQuantityWithinLimits(): void
+    {
+        $subject = new LimitableSubject(id: 1, title: 'foo', price: 100, minQuantity: 1, maxQuantity: 10);
+
+        static::assertTrue($this->submit($subject, 5)->isValid());
     }
 
     private function submit(Subject $subject, int $quantity): FormInterface

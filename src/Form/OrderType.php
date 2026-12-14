@@ -6,6 +6,7 @@ namespace Siganushka\OrderBundle\Form;
 
 use Siganushka\OrderBundle\Entity\AbstractOrder;
 use Siganushka\OrderBundle\Entity\AbstractOrderItem;
+use Siganushka\OrderBundle\Model\LimitableGroupingInterface;
 use Siganushka\OrderBundle\Repository\OrderRepository;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -14,9 +15,11 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\Unique;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 class OrderType extends AbstractType
 {
@@ -50,6 +53,15 @@ class OrderType extends AbstractType
         $data = $event->getData();
         $persisted = $data instanceof AbstractOrder && null !== $data->getId();
 
+        $constraints = [
+            new Count(min: 1),
+            new Unique(normalizer: static fn (AbstractOrderItem $item) => $item->getSubject()),
+        ];
+
+        if (!$persisted) {
+            $constraints[] = new Callback($this->validateQuantity(...));
+        }
+
         $form = $event->getForm();
         $form->add('items', CollectionType::class, [
             'label' => 'order.items',
@@ -60,10 +72,59 @@ class OrderType extends AbstractType
             'allow_delete' => !$persisted,
             'error_bubbling' => false,
             'by_reference' => false,
-            'constraints' => [
-                new Count(min: 1),
-                new Unique(normalizer: static fn (AbstractOrderItem $item) => $item->getSubject()),
-            ],
+            'constraints' => $constraints,
         ]);
+    }
+
+    /**
+     * Aggregates the quantity of items sharing the same grouping key.
+     *
+     * @param iterable<int|string, AbstractOrderItem> $items
+     */
+    private function validateQuantity(iterable $items, ExecutionContextInterface $context): void
+    {
+        $groups = [];
+
+        foreach ($items as $index => $item) {
+            $subject = $item->getSubject();
+            if (!$subject instanceof LimitableGroupingInterface) {
+                continue;
+            }
+
+            $key = $subject->getGroupingKey();
+            $groups[$key] ??= [
+                'subject' => $subject,
+                'title' => (string) $item->getTitle(),
+                'paths' => [],
+                'total' => 0,
+            ];
+
+            $groups[$key]['total'] += (int) $item->getQuantity();
+            $groups[$key]['paths'][] = \sprintf('[%s].quantity', $index);
+        }
+
+        foreach ($groups as $group) {
+            if (\is_int($min = $group['subject']->getMinQuantity()) && $min > $group['total']) {
+                foreach ($group['paths'] as $path) {
+                    $context->buildViolation('The total quantity of {{ subject }} should be greater than or equal to {{ min }}.')
+                        ->setParameter('{{ subject }}', $group['title'])
+                        ->setParameter('{{ min }}', (string) $min)
+                        ->atPath($path)
+                        ->addViolation()
+                    ;
+                }
+            }
+
+            if (\is_int($max = $group['subject']->getMaxQuantity()) && $max < $group['total']) {
+                foreach ($group['paths'] as $path) {
+                    $context->buildViolation('The total quantity of {{ subject }} should be less than or equal to {{ max }}.')
+                        ->setParameter('{{ subject }}', $group['title'])
+                        ->setParameter('{{ max }}', (string) $max)
+                        ->atPath($path)
+                        ->addViolation()
+                    ;
+                }
+            }
+        }
     }
 }
