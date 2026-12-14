@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Siganushka\OrderBundle\Form;
 
 use Siganushka\OrderBundle\Entity\AbstractOrderItem;
-use Siganushka\OrderBundle\Model\LimitableGroupingInterface;
 use Siganushka\OrderBundle\Model\LimitableInterface;
 use Siganushka\OrderBundle\Model\StockableInterface;
 use Siganushka\OrderBundle\Repository\OrderItemRepository;
@@ -73,23 +72,26 @@ class OrderItemType extends AbstractType
             ;
         }
 
-        if ($subject instanceof LimitableInterface && !$subject instanceof LimitableGroupingInterface) {
-            if (\is_int($min = $subject->getMinQuantity()) && $min > $object->getQuantity()) {
-                $context->buildViolation('This value should be greater than or equal to {{ min }}.')
-                    ->setParameter('{{ min }}', (string) $min)
-                    ->setParameter('{{ quantity }}', (string) $object->getQuantity())
-                    ->atPath('quantity')
-                    ->addViolation()
-                ;
-            }
+        if ($subject instanceof LimitableInterface) {
+            $limit = $subject->getQuantityLimit();
+            if (null !== $limit && null === $limit->groupKey) {
+                if (\is_int($limit->min) && $limit->min > $object->getQuantity()) {
+                    $context->buildViolation('This value should be greater than or equal to {{ min }}.')
+                        ->setParameter('{{ min }}', (string) $limit->min)
+                        ->setParameter('{{ quantity }}', (string) $object->getQuantity())
+                        ->atPath('quantity')
+                        ->addViolation()
+                    ;
+                }
 
-            if (\is_int($max = $subject->getMaxQuantity()) && $max < $object->getQuantity()) {
-                $context->buildViolation('This value should be less than or equal to {{ max }}.')
-                    ->setParameter('{{ max }}', (string) $max)
-                    ->setParameter('{{ quantity }}', (string) $object->getQuantity())
-                    ->atPath('quantity')
-                    ->addViolation()
-                ;
+                if (\is_int($limit->max) && $limit->max < $object->getQuantity()) {
+                    $context->buildViolation('This value should be less than or equal to {{ max }}.')
+                        ->setParameter('{{ max }}', (string) $limit->max)
+                        ->setParameter('{{ quantity }}', (string) $object->getQuantity())
+                        ->atPath('quantity')
+                        ->addViolation()
+                    ;
+                }
             }
         }
     }

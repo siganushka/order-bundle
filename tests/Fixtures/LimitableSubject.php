@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Siganushka\OrderBundle\Tests\Fixtures;
 
 use Siganushka\OrderBundle\Model\LimitableInterface;
+use Siganushka\OrderBundle\Model\QuantityLimit;
 
 class LimitableSubject extends Subject implements LimitableInterface
 {
@@ -12,19 +13,13 @@ class LimitableSubject extends Subject implements LimitableInterface
         int $id,
         string $title,
         int $price,
-        private readonly ?int $minQuantity = null,
-        private readonly ?int $maxQuantity = null,
+        private readonly ?QuantityLimit $limit = null,
     ) {
         parent::__construct($id, $title, $price);
     }
 
-    public function getMinQuantity(): ?int
+    public function getQuantityLimit(): ?QuantityLimit
     {
-        return $this->minQuantity;
-    }
-
-    public function getMaxQuantity(): ?int
-    {
-        return $this->maxQuantity;
+        return $this->limit;
     }
 }

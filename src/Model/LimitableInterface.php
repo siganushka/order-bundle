@@ -5,25 +5,14 @@ declare(strict_types=1);
 namespace Siganushka\OrderBundle\Model;
 
 /**
- * Interface for entities that require purchase quantity validation.
+ * Interface for entities that accept quantity limits.
  *
- * Limits are validated per item by default. Implement
- * {@see LimitableGroupingInterface} to aggregate limits across
- * multiple subjects sharing the same grouping key.
+ * Return a limit created with {@see QuantityLimit::perItem()} when it applies
+ * to each order item individually, or {@see QuantityLimit::perGroup()} when it
+ * applies to the aggregated quantity of multiple order items. Return null if
+ * the subject is not limited.
  */
 interface LimitableInterface
 {
-    /**
-     * Returns the minimum required purchase quantity (minimum order limit).
-     *
-     * @return int|null the minimum quantity, or null if no minimum limit is set
-     */
-    public function getMinQuantity(): ?int;
-
-    /**
-     * Returns the maximum allowed purchase quantity (maximum order limit).
-     *
-     * @return int|null the maximum quantity, or null if no maximum limit is set
-     */
-    public function getMaxQuantity(): ?int;
+    public function getQuantityLimit(): ?QuantityLimit;
 }

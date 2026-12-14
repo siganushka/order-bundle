@@ -6,7 +6,7 @@ namespace Siganushka\OrderBundle\Form;
 
 use Siganushka\OrderBundle\Entity\AbstractOrder;
 use Siganushka\OrderBundle\Entity\AbstractOrderItem;
-use Siganushka\OrderBundle\Model\LimitableGroupingInterface;
+use Siganushka\OrderBundle\Model\LimitableInterface;
 use Siganushka\OrderBundle\Repository\OrderRepository;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -87,13 +87,18 @@ class OrderType extends AbstractType
 
         foreach ($items as $index => $item) {
             $subject = $item->getSubject();
-            if (!$subject instanceof LimitableGroupingInterface) {
+            if (!$subject instanceof LimitableInterface) {
                 continue;
             }
 
-            $key = $subject->getGroupingKey();
+            $limit = $subject->getQuantityLimit();
+            if (null === $key = $limit?->groupKey) {
+                continue;
+            }
+
             $groups[$key] ??= [
-                'subject' => $subject,
+                'min' => $limit->min,
+                'max' => $limit->max,
                 'title' => (string) $item->getTitle(),
                 'paths' => [],
                 'total' => 0,
@@ -104,22 +109,22 @@ class OrderType extends AbstractType
         }
 
         foreach ($groups as $group) {
-            if (\is_int($min = $group['subject']->getMinQuantity()) && $min > $group['total']) {
+            if (\is_int($group['min']) && $group['min'] > $group['total']) {
                 foreach ($group['paths'] as $path) {
                     $context->buildViolation('The total quantity of {{ subject }} should be greater than or equal to {{ min }}.')
                         ->setParameter('{{ subject }}', $group['title'])
-                        ->setParameter('{{ min }}', (string) $min)
+                        ->setParameter('{{ min }}', (string) $group['min'])
                         ->atPath($path)
                         ->addViolation()
                     ;
                 }
             }
 
-            if (\is_int($max = $group['subject']->getMaxQuantity()) && $max < $group['total']) {
+            if (\is_int($group['max']) && $group['max'] < $group['total']) {
                 foreach ($group['paths'] as $path) {
                     $context->buildViolation('The total quantity of {{ subject }} should be less than or equal to {{ max }}.')
                         ->setParameter('{{ subject }}', $group['title'])
-                        ->setParameter('{{ max }}', (string) $max)
+                        ->setParameter('{{ max }}', (string) $group['max'])
                         ->atPath($path)
                         ->addViolation()
                     ;

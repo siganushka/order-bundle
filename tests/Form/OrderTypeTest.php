@@ -8,9 +8,9 @@ use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\MockObject\MockObject;
 use Siganushka\OrderBundle\Form\OrderItemType;
 use Siganushka\OrderBundle\Form\OrderType;
+use Siganushka\OrderBundle\Model\QuantityLimit;
 use Siganushka\OrderBundle\Repository\OrderItemRepository;
 use Siganushka\OrderBundle\Repository\OrderRepository;
-use Siganushka\OrderBundle\Tests\Fixtures\LimitableGroupingSubject;
 use Siganushka\OrderBundle\Tests\Fixtures\LimitableSubject;
 use Siganushka\OrderBundle\Tests\Fixtures\MyOrder;
 use Siganushka\OrderBundle\Tests\Fixtures\MyOrderItem;
@@ -108,17 +108,26 @@ final class OrderTypeTest extends TypeTestCase
     public function testValidationAggregatesQuantityForGroupedSubjects(): void
     {
         $order = new MyOrder();
-        $order->addItem(new MyOrderItem(new LimitableGroupingSubject(id: 1, title: 'foo', price: 100, groupingKey: 10, minQuantity: 5, maxQuantity: 10), 2));
-        $order->addItem(new MyOrderItem(new LimitableGroupingSubject(id: 2, title: 'foo', price: 100, groupingKey: 10, minQuantity: 5, maxQuantity: 10), 3));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 1, title: 'foo', price: 100, limit: QuantityLimit::perGroup(10, 5, 10)), 2));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 2, title: 'foo', price: 100, limit: QuantityLimit::perGroup(10, 5, 10)), 3));
 
         static::assertTrue($this->submitQuantities($order, [2, 3])->isValid());
+    }
+
+    public function testValidationAllowsGroupedQuantityAtMax(): void
+    {
+        $order = new MyOrder();
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 1, title: 'foo', price: 100, limit: QuantityLimit::perGroup(10, 5, 10)), 5));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 2, title: 'foo', price: 100, limit: QuantityLimit::perGroup(10, 5, 10)), 5));
+
+        static::assertTrue($this->submitQuantities($order, [5, 5])->isValid());
     }
 
     public function testValidationFailsWhenGroupedQuantityBelowMin(): void
     {
         $order = new MyOrder();
-        $order->addItem(new MyOrderItem(new LimitableGroupingSubject(id: 7, title: 'foo', price: 100, groupingKey: 3, minQuantity: 5, maxQuantity: 10), 1));
-        $order->addItem(new MyOrderItem(new LimitableGroupingSubject(id: 8, title: 'foo', price: 100, groupingKey: 3, minQuantity: 5, maxQuantity: 10), 2));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 7, title: 'foo', price: 100, limit: QuantityLimit::perGroup(3, 5, 10)), 1));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 8, title: 'foo', price: 100, limit: QuantityLimit::perGroup(3, 5, 10)), 2));
 
         $form = $this->submitQuantities($order, [1, 2]);
 
@@ -132,8 +141,8 @@ final class OrderTypeTest extends TypeTestCase
     public function testValidationFailsWhenGroupedQuantityExceedsMax(): void
     {
         $order = new MyOrder();
-        $order->addItem(new MyOrderItem(new LimitableGroupingSubject(id: 1, title: 'foo', price: 100, groupingKey: 10, minQuantity: 5, maxQuantity: 10), 6));
-        $order->addItem(new MyOrderItem(new LimitableGroupingSubject(id: 2, title: 'foo', price: 100, groupingKey: 10, minQuantity: 5, maxQuantity: 10), 5));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 1, title: 'foo', price: 100, limit: QuantityLimit::perGroup(10, 5, 10)), 6));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 2, title: 'foo', price: 100, limit: QuantityLimit::perGroup(10, 5, 10)), 5));
 
         $form = $this->submitQuantities($order, [6, 5]);
 
@@ -150,7 +159,7 @@ final class OrderTypeTest extends TypeTestCase
         $order->method('getId')->willReturn(1);
         $order->method('getNote')->willReturn(null);
         $order->method('getItems')->willReturn(new ArrayCollection([
-            new MyOrderItem(new LimitableGroupingSubject(id: 1, title: 'foo', price: 100, groupingKey: 10, minQuantity: 5), 1),
+            new MyOrderItem(new LimitableSubject(id: 1, title: 'foo', price: 100, limit: QuantityLimit::perGroup(10, 5)), 1),
         ]));
 
         $form = $this->factory->create(OrderType::class, $order);
@@ -162,10 +171,10 @@ final class OrderTypeTest extends TypeTestCase
     public function testValidationFailsOnlyForGroupBelowMin(): void
     {
         $order = new MyOrder();
-        $order->addItem(new MyOrderItem(new LimitableGroupingSubject(id: 1, title: 'foo', price: 100, groupingKey: 10, minQuantity: 5), 1));
-        $order->addItem(new MyOrderItem(new LimitableGroupingSubject(id: 2, title: 'foo', price: 100, groupingKey: 10, minQuantity: 5), 2));
-        $order->addItem(new MyOrderItem(new LimitableGroupingSubject(id: 3, title: 'bar', price: 100, groupingKey: 20, minQuantity: 5), 3));
-        $order->addItem(new MyOrderItem(new LimitableGroupingSubject(id: 4, title: 'bar', price: 100, groupingKey: 20, minQuantity: 5), 3));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 1, title: 'foo', price: 100, limit: QuantityLimit::perGroup(10, 5)), 1));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 2, title: 'foo', price: 100, limit: QuantityLimit::perGroup(10, 5)), 2));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 3, title: 'bar', price: 100, limit: QuantityLimit::perGroup(20, 5)), 3));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 4, title: 'bar', price: 100, limit: QuantityLimit::perGroup(20, 5)), 3));
 
         $form = $this->submitQuantities($order, [1, 2, 3, 3]);
 
@@ -181,7 +190,7 @@ final class OrderTypeTest extends TypeTestCase
     public function testValidationAppliesPerItemLimits(): void
     {
         $order = new MyOrder();
-        $order->addItem(new MyOrderItem(new LimitableSubject(id: 1, title: 'foo', price: 100, minQuantity: 5), 2));
+        $order->addItem(new MyOrderItem(new LimitableSubject(id: 1, title: 'foo', price: 100, limit: QuantityLimit::perItem(5)), 2));
 
         $form = $this->submitQuantities($order, [2]);
 
