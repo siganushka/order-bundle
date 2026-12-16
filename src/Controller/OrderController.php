@@ -6,6 +6,7 @@ namespace Siganushka\OrderBundle\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
+use Siganushka\GenericBundle\Dto\PageQueryDto;
 use Siganushka\OrderBundle\Dto\OrderQueryDto;
 use Siganushka\OrderBundle\Form\OrderType;
 use Siganushka\OrderBundle\Repository\OrderRepository;
@@ -20,10 +21,10 @@ class OrderController extends AbstractController
     {
     }
 
-    public function getCollection(PaginatorInterface $paginator, #[MapQueryString] OrderQueryDto $dto): Response
+    public function getCollection(PaginatorInterface $paginator, PageQueryDto $page, #[MapQueryString] OrderQueryDto $dto): Response
     {
         $qb = $this->orderRepository->createQueryBuilderFromDto('o', $dto);
-        $pagination = $paginator->paginate($qb);
+        $pagination = $paginator->paginate($qb, $page->page, $page->size);
 
         return $this->json($pagination, context: [
             'groups' => ['order.collection'],
