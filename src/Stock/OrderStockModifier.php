@@ -31,15 +31,29 @@ class OrderStockModifier implements OrderStockModifierInterface
 
     private function modify(AbstractOrder $order, int $action): void
     {
+        $items = [];
         foreach ($order->getItems() as $item) {
             $subject = $item->getSubject();
-            if (!$subject instanceof StockableInterface) {
-                continue;
+            if ($subject instanceof StockableInterface) {
+                $items[] = [$item, $subject];
             }
+        }
 
-            if ($this->entityManager->getConnection()->isTransactionActive()) {
-                $this->entityManager->refresh($subject, LockMode::PESSIMISTIC_WRITE);
-            }
+        // Skip transaction check when the order has no stockable items.
+        if ([] === $items) {
+            return;
+        }
+
+        // Pessimistic row locks require an active transaction; fail fast rather than silently proceeding unlocked.
+        if (!$this->entityManager->getConnection()->isTransactionActive()) {
+            throw new \LogicException('Stock modification must be executed within an active database transaction.');
+        }
+
+        // Lock subjects in deterministic identifier order to prevent deadlocks across concurrent multi-item orders.
+        usort($items, static fn (array $a, array $b): int => (string) $a[1]->getSubjectIdentifier() <=> (string) $b[1]->getSubjectIdentifier());
+
+        foreach ($items as [$item, $subject]) {
+            $this->entityManager->refresh($subject, LockMode::PESSIMISTIC_WRITE);
 
             $quantity = $item->getQuantity();
             $stock = $subject->availableStock();
