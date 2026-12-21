@@ -63,6 +63,7 @@ class SiganushkaOrderExtension extends Extension implements PrependExtensionInte
         $container->findDefinition(OrderExpireMessageListener::class)
             ->addTag('doctrine.orm.entity_listener', ['event' => Events::postPersist, 'entity' => $config['order_class'], 'priority' => -256])
             ->addTag('doctrine.event_listener', ['event' => Events::postFlush])
+            ->addTag('doctrine.event_listener', ['event' => Events::onClear])
         ;
 
         if (!interface_exists(MessageBusInterface::class) || !$config['order_expire_transport']) {

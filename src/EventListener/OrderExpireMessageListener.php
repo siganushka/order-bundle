@@ -50,4 +50,9 @@ class OrderExpireMessageListener
             $this->messageBus->dispatch($envelope);
         }
     }
+
+    public function onClear(): void
+    {
+        $this->pendingOrders = [];
+    }
 }

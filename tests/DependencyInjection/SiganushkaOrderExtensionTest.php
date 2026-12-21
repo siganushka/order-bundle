@@ -83,6 +83,7 @@ final class SiganushkaOrderExtensionTest extends TestCase
 
         static::assertSame([
             ['event' => Events::postFlush],
+            ['event' => Events::onClear],
         ], $container->getDefinition(OrderExpireMessageListener::class)->getTag('doctrine.event_listener'));
 
         static::assertTrue($container->hasDefinition(OrderExpireMessageHandler::class));

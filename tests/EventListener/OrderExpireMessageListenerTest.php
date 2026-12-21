@@ -70,6 +70,17 @@ final class OrderExpireMessageListenerTest extends TestCase
         $listener->postFlush();
     }
 
+    public function testOnClearClearsPendingOrders(): void
+    {
+        $messageBus = $this->createMock(MessageBusInterface::class);
+        $messageBus->expects(static::never())->method('dispatch');
+
+        $listener = new OrderExpireMessageListener($messageBus, 60);
+        $listener((new MyOrder())->setNumber('ORDER-1'));
+        $listener->onClear();
+        $listener->postFlush();
+    }
+
     public function testPostFlushDispatchesMultipleOrders(): void
     {
         $messageBus = $this->createMock(MessageBusInterface::class);
