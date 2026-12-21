@@ -8,12 +8,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
 use Siganushka\GenericBundle\Dto\PageQueryDto;
 use Siganushka\OrderBundle\Dto\OrderQueryDto;
+use Siganushka\OrderBundle\Exception\OutOfStockException;
 use Siganushka\OrderBundle\Form\OrderType;
 use Siganushka\OrderBundle\Repository\OrderRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class OrderController extends AbstractController
 {
@@ -42,7 +44,11 @@ class OrderController extends AbstractController
             return $this->json($form, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $entityManager->wrapInTransaction(static fn () => $entityManager->persist($entity));
+        try {
+            $entityManager->wrapInTransaction(static fn () => $entityManager->persist($entity));
+        } catch (OutOfStockException $e) {
+            throw new ConflictHttpException($e->getMessage(), $e);
+        }
 
         return $this->json($entity, Response::HTTP_CREATED, context: [
             'groups' => ['order.item'],
