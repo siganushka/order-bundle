@@ -17,6 +17,7 @@ use Siganushka\OrderBundle\Tests\Fixtures\MyOrderItem;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormTypeInterface;
 
 final class ConfigurationTest extends TestCase
 {
@@ -101,6 +102,32 @@ final class ConfigurationTest extends TestCase
             'order_item_class' => MyOrderItem::class,
             'order_adjustment_class' => MyOrderAdjustment::class,
             'order_stock_modifier' => \stdClass::class,
+        ]]);
+    }
+
+    public function testOrderItemSubjectTypeInvalid(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage(\sprintf('The value must be instanceof %s, "stdClass" given.', FormTypeInterface::class));
+
+        $this->processor->processConfiguration(new Configuration(), [[
+            'order_class' => MyOrder::class,
+            'order_item_class' => MyOrderItem::class,
+            'order_adjustment_class' => MyOrderAdjustment::class,
+            'order_item_subject_type' => \stdClass::class,
+        ]]);
+    }
+
+    public function testOrderItemSubjectTypeEmpty(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('cannot contain an empty value');
+
+        $this->processor->processConfiguration(new Configuration(), [[
+            'order_class' => MyOrder::class,
+            'order_item_class' => MyOrderItem::class,
+            'order_adjustment_class' => MyOrderAdjustment::class,
+            'order_item_subject_type' => '',
         ]]);
     }
 

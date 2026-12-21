@@ -17,6 +17,7 @@ use Siganushka\OrderBundle\Stock\OrderStockModifier;
 use Siganushka\OrderBundle\Stock\OrderStockModifierInterface;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
+use Symfony\Component\Form\FormTypeInterface;
 
 class Configuration implements ConfigurationInterface
 {
@@ -66,7 +67,12 @@ class Configuration implements ConfigurationInterface
             ->end()
             ->scalarNode('order_item_subject_type')
                 ->example('You can using symfony/ux-autocomplete (e.g: App\Form\FoodAutocompleteField)')
+                ->cannotBeEmpty()
                 ->defaultValue(OrderItemSubjectType::class)
+                ->validate()
+                    ->ifTrue(static fn (mixed $v): bool => \is_string($v) && !is_subclass_of($v, FormTypeInterface::class, true))
+                    ->thenInvalid('The value must be instanceof '.FormTypeInterface::class.', %s given.')
+                ->end()
             ->end()
             ->stringNode('order_expire_transport')
                 ->defaultNull()
