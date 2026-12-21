@@ -30,8 +30,8 @@ class OrderRepository extends GenericEntityRepository
      */
     public function findOneByNumberWithLock(string $number): ?AbstractOrder
     {
-        $qb = $this->createQueryBuilder('p')
-            ->where('p.number = :number')
+        $qb = $this->createQueryBuilder('o')
+            ->where('o.number = :number')
             ->setParameter('number', $number)
             ->setMaxResults(1)
         ;
