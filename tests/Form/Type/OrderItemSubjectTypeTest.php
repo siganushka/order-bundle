@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Siganushka\OrderBundle\Tests\Form\Type;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\ClassMetadataFactory;
 use Doctrine\ORM\QueryBuilder;
@@ -72,6 +73,26 @@ final class OrderItemSubjectTypeTest extends TestCase
         $repository = $this->createMock(GenericEntityRepository::class);
         $repository->expects(static::once())
             ->method('createQueryBuilderWithOrderBy')
+            ->with('entity')
+            ->willReturn($queryBuilder)
+        ;
+
+        $callback = $options['query_builder'];
+        static::assertIsCallable($callback);
+        static::assertSame($queryBuilder, $callback($repository));
+    }
+
+    public function testQueryBuilderWithStandardEntityRepository(): void
+    {
+        $options = $this->configure(Subject::class);
+
+        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder->expects(static::never())->method('andWhere');
+        $queryBuilder->expects(static::never())->method('setParameter');
+
+        $repository = $this->createMock(EntityRepository::class);
+        $repository->expects(static::once())
+            ->method('createQueryBuilder')
             ->with('entity')
             ->willReturn($queryBuilder)
         ;

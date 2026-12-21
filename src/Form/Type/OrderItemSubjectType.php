@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Siganushka\OrderBundle\Form\Type;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Siganushka\Contracts\Doctrine\EnableInterface;
 use Siganushka\GenericBundle\Repository\GenericEntityRepository;
@@ -25,8 +26,11 @@ class OrderItemSubjectType extends AbstractType
             ->getMetadataFor(OrderItemSubjectInterface::class)
             ->getName();
 
-        $queryBuilder = static function (GenericEntityRepository $er) use ($entityClass): QueryBuilder {
-            $qb = $er->createQueryBuilderWithOrderBy('entity');
+        $queryBuilder = static function (EntityRepository $er) use ($entityClass): QueryBuilder {
+            $qb = $er instanceof GenericEntityRepository
+                ? $er->createQueryBuilderWithOrderBy('entity')
+                : $er->createQueryBuilder('entity');
+
             if (is_subclass_of($entityClass, EnableInterface::class)) {
                 $qb->andWhere('entity.enabled = :enabled')->setParameter('enabled', true);
             }
