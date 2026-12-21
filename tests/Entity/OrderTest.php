@@ -71,6 +71,43 @@ class OrderTest extends TestCase
         static::assertCount(0, $order->getAdjustments());
     }
 
+    public function testRecalculateTotalsAfterItemQuantityChanged(): void
+    {
+        $order = new MyOrder();
+        $item = new MyOrderItem(new Subject(id: 1, title: 'foo', price: 100), 1);
+        $order->addItem($item);
+
+        static::assertSame(100, $order->getTotal());
+
+        $item->setQuantity(3);
+        $order->recalculateTotals();
+
+        static::assertSame(300, $order->getItemsTotal());
+        static::assertSame(300, $order->getTotal());
+    }
+
+    public function testRemoveInvalidatesTotals(): void
+    {
+        $order = new MyOrder();
+        $item = new MyOrderItem(new Subject(id: 1, title: 'foo', price: 100), 2);
+        $adjustment = new MyOrderAdjustment(5);
+
+        $order->addItem($item);
+        $order->addAdjustment($adjustment);
+
+        static::assertSame(205, $order->getTotal());
+
+        $order->removeAdjustment($adjustment);
+
+        static::assertSame(200, $order->getTotal());
+        static::assertNull($adjustment->getOrder());
+
+        $order->removeItem($item);
+
+        static::assertSame(0, $order->getTotal());
+        static::assertNull($item->getOrder());
+    }
+
     public static function orderDataProvider(): iterable
     {
         yield [[0], [0], 0];

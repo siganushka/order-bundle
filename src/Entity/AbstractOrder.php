@@ -91,10 +91,19 @@ abstract class AbstractOrder implements TimestampableInterface
         return $this->adjustmentsTotal ??= $this->adjustments->reduce(static fn (int $carry, AbstractOrderAdjustment $item) => $carry + $item->getAmount(), 0);
     }
 
-    #[ORM\PreFlush]
     public function getTotal(): int
     {
         return $this->total ??= max(0, $this->getItemsTotal() + $this->getAdjustmentsTotal());
+    }
+
+    #[ORM\PreFlush]
+    public function recalculateTotals(): void
+    {
+        $this->itemsTotal = null;
+        $this->adjustmentsTotal = null;
+        $this->total = null;
+
+        $this->getTotal();
     }
 
     public function getNote(): ?string
