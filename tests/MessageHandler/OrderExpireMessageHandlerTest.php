@@ -41,7 +41,7 @@ final class OrderExpireMessageHandlerTest extends TestCase
         $this->createHandler($repository, $workflow)(new OrderExpireMessage('ORDER-1'));
     }
 
-    public function testInvokeSkipsUnapplicableTransition(): void
+    public function testInvokeSkipsInapplicableTransition(): void
     {
         $order = (new MyOrder())->setNumber('ORDER-1');
 

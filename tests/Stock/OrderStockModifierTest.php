@@ -47,7 +47,7 @@ final class OrderStockModifierTest extends TestCase
             (new OrderStockModifier($this->createEntityManager()))->decrement($order);
             static::fail('An OutOfStockException was expected.');
         } catch (OutOfStockException $exception) {
-            static::assertSame('Resource #1 Out of Stock.', $exception->getMessage());
+            static::assertSame('Resource #1 is out of stock.', $exception->getMessage());
             static::assertSame($subject, $exception->getSubject());
             static::assertSame(3, $exception->getQuantity());
         }

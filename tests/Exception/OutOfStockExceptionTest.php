@@ -15,6 +15,6 @@ class OutOfStockExceptionTest extends TestCase
         $subject = new StockableSubject(id: 1024, title: 'foo', price: 1, subtitle: 'bar', img: 'baz');
 
         $exception = new OutOfStockException($subject, 3);
-        static::assertSame('Resource #1024 Out of Stock.', $exception->getMessage());
+        static::assertSame('Resource #1024 is out of stock.', $exception->getMessage());
     }
 }
