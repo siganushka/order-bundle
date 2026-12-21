@@ -6,12 +6,12 @@ namespace Siganushka\OrderBundle\Tests\MessageHandler;
 
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
 use Siganushka\OrderBundle\Enum\OrderStateTransition;
 use Siganushka\OrderBundle\Message\OrderExpireMessage;
 use Siganushka\OrderBundle\MessageHandler\OrderExpireMessageHandler;
 use Siganushka\OrderBundle\Repository\OrderRepository;
 use Siganushka\OrderBundle\Tests\Fixtures\MyOrder;
+use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 final class OrderExpireMessageHandlerTest extends TestCase
@@ -38,10 +38,7 @@ final class OrderExpireMessageHandlerTest extends TestCase
             ->with($order, OrderStateTransition::Expire->value)
         ;
 
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(static::never())->method('error');
-
-        $this->createHandler($logger, $repository, $workflow)(new OrderExpireMessage('ORDER-1'));
+        $this->createHandler($repository, $workflow)(new OrderExpireMessage('ORDER-1'));
     }
 
     public function testInvokeSkipsUnapplicableTransition(): void
@@ -55,13 +52,10 @@ final class OrderExpireMessageHandlerTest extends TestCase
         $workflow->expects(static::once())->method('can')->willReturn(false);
         $workflow->expects(static::never())->method('apply');
 
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(static::never())->method('error');
-
-        $this->createHandler($logger, $repository, $workflow)(new OrderExpireMessage('ORDER-1'));
+        $this->createHandler($repository, $workflow)(new OrderExpireMessage('ORDER-1'));
     }
 
-    public function testInvokeLogsWhenOrderNotFound(): void
+    public function testInvokeThrowsWhenOrderNotFound(): void
     {
         $repository = $this->createMock(OrderRepository::class);
         $repository->expects(static::once())
@@ -74,17 +68,27 @@ final class OrderExpireMessageHandlerTest extends TestCase
         $workflow->expects(static::never())->method('can');
         $workflow->expects(static::never())->method('apply');
 
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(static::once())
-            ->method('error')
-            ->with('Order expire handle error.', ['msg' => 'Order not found.'])
-        ;
+        $this->expectException(UnrecoverableMessageHandlingException::class);
+        $this->expectExceptionMessage('Order not found.');
 
-        $this->createHandler($logger, $repository, $workflow)(new OrderExpireMessage('ORDER-1'));
+        $this->createHandler($repository, $workflow)(new OrderExpireMessage('ORDER-1'));
+    }
+
+    public function testInvokePropagatesUnexpectedException(): void
+    {
+        $repository = $this->createMock(OrderRepository::class);
+        $repository->method('findOneByNumberWithLock')->willThrowException(new \RuntimeException('Database is down.'));
+
+        $workflow = $this->createMock(WorkflowInterface::class);
+        $workflow->expects(static::never())->method('can');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Database is down.');
+
+        $this->createHandler($repository, $workflow)(new OrderExpireMessage('ORDER-1'));
     }
 
     private function createHandler(
-        LoggerInterface $logger,
         OrderRepository $repository,
         WorkflowInterface $workflow): OrderExpireMessageHandler
     {
@@ -93,6 +97,6 @@ final class OrderExpireMessageHandlerTest extends TestCase
             ->willReturnCallback(static fn (callable $func) => $func($entityManager))
         ;
 
-        return new OrderExpireMessageHandler($logger, $entityManager, $repository, $workflow);
+        return new OrderExpireMessageHandler($entityManager, $repository, $workflow);
     }
 }
