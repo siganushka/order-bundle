@@ -31,7 +31,7 @@ class RoutesTest extends TestCase
     }
 
     #[DataProvider('routesProvider')]
-    public function testRoutes(string $routeName, string $path, array $methods, array $controller): void
+    public function testRoutes(string $routeName, string $path, array $methods, array $controller, array $requirements = []): void
     {
         /** @var Route */
         $route = $this->routes->get($routeName);
@@ -39,14 +39,15 @@ class RoutesTest extends TestCase
         static::assertSame($path, $route->getPath());
         static::assertSame($methods, $route->getMethods());
         static::assertSame($controller, $route->getDefault('_controller'));
+        static::assertSame($requirements, $route->getRequirements());
     }
 
     public static function routesProvider(): iterable
     {
         yield ['siganushka_order_getcollection', '/orders', ['GET'], [OrderController::class, 'getCollection']];
         yield ['siganushka_order_postcollection', '/orders', ['POST'], [OrderController::class, 'postCollection']];
-        yield ['siganushka_order_getitem', '/orders/{number}', ['GET'], [OrderController::class, 'getItem']];
-        yield ['siganushka_order_putitem', '/orders/{number}', ['PUT', 'PATCH'], [OrderController::class, 'putItem']];
-        yield ['siganushka_order_deleteitem', '/orders/{number}', ['DELETE'], [OrderController::class, 'deleteItem']];
+        yield ['siganushka_order_getitem', '/orders/{number}', ['GET'], [OrderController::class, 'getItem'], ['number' => '[0-9a-zA-Z_-]+']];
+        yield ['siganushka_order_putitem', '/orders/{number}', ['PUT', 'PATCH'], [OrderController::class, 'putItem'], ['number' => '[0-9a-zA-Z_-]+']];
+        yield ['siganushka_order_deleteitem', '/orders/{number}', ['DELETE'], [OrderController::class, 'deleteItem'], ['number' => '[0-9a-zA-Z_-]+']];
     }
 }
