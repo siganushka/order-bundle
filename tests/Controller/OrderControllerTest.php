@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Siganushka\OrderBundle\Tests\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Knp\Component\Pager\Pagination\PaginationInterface;
 use Knp\Component\Pager\PaginatorInterface;
@@ -31,6 +32,7 @@ final class OrderControllerTest extends TestCase
     {
         $dto = new OrderQueryDto(number: 'ORD-1');
         $page = new PageQueryDto(page: 2, size: 15);
+        $query = $this->createMock(Query::class);
         $queryBuilder = $this->createMock(QueryBuilder::class);
         $pagination = $this->createMock(PaginationInterface::class);
 
@@ -40,11 +42,18 @@ final class OrderControllerTest extends TestCase
             ->with('o', $dto)
             ->willReturn($queryBuilder)
         ;
+        $repository->expects(static::once())
+            ->method('prepareQuery')
+            ->with($query)
+            ->willReturn($query)
+        ;
+
+        $queryBuilder->expects(static::once())->method('getQuery')->willReturn($query);
 
         $paginator = $this->createMock(PaginatorInterface::class);
         $paginator->expects(static::once())
             ->method('paginate')
-            ->with($queryBuilder, 2, 15)
+            ->with($query, 2, 15)
             ->willReturn($pagination)
         ;
 

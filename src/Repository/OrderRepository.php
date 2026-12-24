@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Siganushka\OrderBundle\Repository;
 
 use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Siganushka\GenericBundle\Repository\GenericEntityRepository;
 use Siganushka\OrderBundle\Dto\OrderQueryDto;
@@ -53,5 +55,16 @@ class OrderRepository extends GenericEntityRepository
         $qb->addCriteria($criteria);
 
         return $qb;
+    }
+
+    /**
+     * Keep in sync with the "order.collection" serialization group.
+     */
+    public function prepareQuery(Query $query): Query
+    {
+        $query->setFetchMode($this->getClassName(), 'items', ClassMetadata::FETCH_EAGER);
+        $query->setFetchMode($this->getClassName(), 'adjustments', ClassMetadata::FETCH_EAGER);
+
+        return $query;
     }
 }

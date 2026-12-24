@@ -100,6 +100,28 @@ final class OrderRepositoryTest extends TestCase
         static::assertSame($queryBuilder, $repository->createQueryBuilderFromDto('o', $dto));
     }
 
+    public function testPrepareQueryAppliesDefaultFetchModes(): void
+    {
+        $query = $this->createMock(Query::class);
+        $fetchModes = [];
+        $query->expects(static::exactly(2))
+            ->method('setFetchMode')
+            ->willReturnCallback(static function (string $class, string $field, int $fetchMode) use (&$fetchModes, $query): Query {
+                $fetchModes[] = [$class, $field, $fetchMode];
+
+                return $query;
+            })
+        ;
+
+        $repository = $this->createRepository($this->createMock(EntityManagerInterface::class));
+
+        static::assertSame($query, $repository->prepareQuery($query));
+        static::assertSame([
+            [MyOrder::class, 'items', ClassMetadata::FETCH_EAGER],
+            [MyOrder::class, 'adjustments', ClassMetadata::FETCH_EAGER],
+        ], $fetchModes);
+    }
+
     /**
      * @param EntityManagerInterface&MockObject $entityManager
      *
