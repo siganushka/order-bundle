@@ -57,9 +57,7 @@ class OrderRepository extends GenericEntityRepository
         return $qb;
     }
 
-    /**
-     * Keep in sync with the "order.collection" serialization group.
-     */
+    #[\Override]
     public function prepareQuery(Query $query): Query
     {
         $query->setFetchMode($this->getClassName(), 'items', ClassMetadata::FETCH_EAGER);
