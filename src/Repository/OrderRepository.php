@@ -47,14 +47,12 @@ class OrderRepository extends GenericEntityRepository
         return $entity;
     }
 
+    /**
+     * @deprecated since 1.4, use createQueryBuilderWithQueryDto() instead.
+     */
     public function createQueryBuilderFromDto(string $alias, OrderQueryDto $dto): QueryBuilder
     {
-        $criteria = self::createCriteriaFromDto($dto);
-
-        $qb = $this->createQueryBuilderWithOrderBy($alias);
-        $qb->addCriteria($criteria);
-
-        return $qb;
+        return $this->createQueryBuilderWithQueryDto($alias, $dto);
     }
 
     #[\Override]

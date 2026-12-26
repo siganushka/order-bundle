@@ -38,7 +38,7 @@ final class OrderControllerTest extends TestCase
 
         $repository = $this->createMock(OrderRepository::class);
         $repository->expects(static::once())
-            ->method('createQueryBuilderFromDto')
+            ->method('createQueryBuilderWithQueryDto')
             ->with('o', $dto)
             ->willReturn($queryBuilder)
         ;

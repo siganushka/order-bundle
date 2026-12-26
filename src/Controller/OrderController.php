@@ -25,7 +25,7 @@ class OrderController extends AbstractController
 
     public function getCollection(PaginatorInterface $paginator, PageQueryDto $page, #[MapQueryString] OrderQueryDto $dto): Response
     {
-        $qb = $this->orderRepository->createQueryBuilderFromDto('o', $dto);
+        $qb = $this->orderRepository->createQueryBuilderWithQueryDto('o', $dto);
         $query = $this->orderRepository->prepareQuery($qb->getQuery());
 
         $pagination = $paginator->paginate($query, $page->page, $page->size);
